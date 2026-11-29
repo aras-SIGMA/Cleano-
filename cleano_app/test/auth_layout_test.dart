@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cleano_app/screens/auth/login_screen.dart';
 import 'package:cleano_app/screens/auth/register_screen.dart';
 import 'package:cleano_app/screens/splash_screen.dart';
+import 'package:cleano_app/services/locale_service.dart';
+import 'package:cleano_app/widgets/language_picker_sheet.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -59,5 +61,30 @@ void main() {
     final nameField = tester.widget<TextFormField>(find.widgetWithText(TextFormField, 'Nama Lengkap'));
     expect(tester.getSize(find.byWidget(nameField)).width, 460);
     expect(tester.getCenter(find.text('Register')).dx, closeTo(720, 0.5));
+  });
+
+  testWidgets('tombol ubah bahasa tampil di welcome, login, dan register', (tester) async {
+    await LocaleService.instance.setLocale('id');
+
+    await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(LanguageChipButton), findsOneWidget);
+
+    await tester.tap(find.byType(LanguageChipButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Bahasa Aplikasi'), findsOneWidget);
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(LocaleService.instance.locale.value.languageCode, 'en');
+
+    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    await tester.pumpAndSettle();
+    expect(find.byType(LanguageChipButton), findsOneWidget);
+
+    await tester.pumpWidget(const MaterialApp(home: RegisterScreen()));
+    await tester.pumpAndSettle();
+    expect(find.byType(LanguageChipButton), findsOneWidget);
+
+    await LocaleService.instance.setLocale('id');
   });
 }

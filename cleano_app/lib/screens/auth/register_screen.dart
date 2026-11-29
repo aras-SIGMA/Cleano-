@@ -192,6 +192,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
             }
           },
         ),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 16),
+            child: Center(child: LanguageChipButton()),
+          ),
+        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(

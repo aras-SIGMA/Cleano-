@@ -10,6 +10,62 @@ extension CleanoL10n on BuildContext {
       AppLocalizations.of(this) ?? lookupAppLocalizations(LocaleService.instance.locale.value);
 }
 
+/// Tombol pill ringkas untuk membuka pemilih bahasa sistem.
+class LanguageChipButton extends StatelessWidget {
+  const LanguageChipButton({super.key, this.onDark = false});
+
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Locale>(
+      valueListenable: LocaleService.instance.locale,
+      builder: (context, locale, _) {
+        final code = locale.languageCode.toUpperCase();
+        final fg = onDark ? Colors.white : AppTheme.primary;
+        final bg = onDark
+            ? Colors.white.withValues(alpha: 0.16)
+            : AppTheme.primary.withValues(alpha: 0.08);
+        final border = onDark
+            ? Colors.white.withValues(alpha: 0.32)
+            : AppTheme.primary.withValues(alpha: 0.22);
+
+        return Semantics(
+          button: true,
+          label: context.l10n.languageSettingTitle,
+          child: InkWell(
+            onTap: () => showLanguagePickerSheet(context),
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: border),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.language_rounded, size: 15, color: fg),
+                  const SizedBox(width: 5),
+                  Text(
+                    code,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: fg,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// Menampilkan modal bottom-sheet pemilih bahasa sistem (Indonesia / English).
 Future<void> showLanguagePickerSheet(BuildContext context) {
   final l10n = context.l10n;

@@ -106,11 +106,20 @@ class _SplashScreenState extends State<SplashScreen> {
             ),
             child: Column(
               children: [
-                // Header Logo
-                Image.asset(
-                  'assets/logo/cleano-logo-horizontal-white.png',
-                  height: 40,
-                  semanticLabel: 'Cleano',
+                // Header Logo & Pemilih Bahasa
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Image.asset(
+                      'assets/logo/cleano-logo-horizontal-white.png',
+                      height: 40,
+                      semanticLabel: 'Cleano',
+                    ),
+                    const Align(
+                      alignment: Alignment.centerRight,
+                      child: LanguageChipButton(onDark: true),
+                    ),
+                  ],
                 ),
 
                 const Spacer(),
