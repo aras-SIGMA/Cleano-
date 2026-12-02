@@ -63,19 +63,20 @@ void main() {
     expect(tester.getCenter(find.text('Register')).dx, closeTo(720, 0.5));
   });
 
-  testWidgets('tombol ubah bahasa tampil di welcome, login, dan register', (tester) async {
+  testWidgets('toggle bahasa tampil di welcome dan chip tampil di login/register', (tester) async {
     await LocaleService.instance.setLocale('id');
 
     await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(LanguageChipButton), findsOneWidget);
+    expect(find.byType(LanguageToggleSwitch), findsOneWidget);
 
-    await tester.tap(find.byType(LanguageChipButton));
-    await tester.pumpAndSettle();
-    expect(find.text('Bahasa Aplikasi'), findsOneWidget);
-    await tester.tap(find.text('English'));
+    await tester.tap(find.byType(LanguageToggleSwitch));
     await tester.pumpAndSettle();
     expect(LocaleService.instance.locale.value.languageCode, 'en');
+
+    await tester.tap(find.byType(LanguageToggleSwitch));
+    await tester.pumpAndSettle();
+    expect(LocaleService.instance.locale.value.languageCode, 'id');
 
     await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
     await tester.pumpAndSettle();
@@ -84,7 +85,17 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: RegisterScreen()));
     await tester.pumpAndSettle();
     expect(find.byType(LanguageChipButton), findsOneWidget);
+  });
 
-    await LocaleService.instance.setLocale('id');
+  testWidgets('welcome: tidak overflow pada layar sempit dan pendek', (tester) async {
+    tester.view.physicalSize = const Size(240, 380);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.byType(LanguageToggleSwitch), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

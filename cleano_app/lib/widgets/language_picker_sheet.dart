@@ -10,6 +10,76 @@ extension CleanoL10n on BuildContext {
       AppLocalizations.of(this) ?? lookupAppLocalizations(LocaleService.instance.locale.value);
 }
 
+/// Tombol toggle ringkas ID/EN untuk ganti bahasa langsung tanpa modal.
+class LanguageToggleSwitch extends StatelessWidget {
+  const LanguageToggleSwitch({super.key, this.onDark = false});
+
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Locale>(
+      valueListenable: LocaleService.instance.locale,
+      builder: (context, locale, _) {
+        final isEn = locale.languageCode == 'en';
+        final trackBg = onDark
+            ? Colors.white.withValues(alpha: 0.16)
+            : AppTheme.primary.withValues(alpha: 0.08);
+        final trackBorder = onDark
+            ? Colors.white.withValues(alpha: 0.32)
+            : AppTheme.primary.withValues(alpha: 0.22);
+
+        return Semantics(
+          toggled: isEn,
+          label: context.l10n.languageSettingTitle,
+          child: InkWell(
+            onTap: () => LocaleService.instance.setLocale(isEn ? 'id' : 'en'),
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: trackBg,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: trackBorder),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _segment('ID', !isEn),
+                  _segment('EN', isEn),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _segment(String label, bool active) {
+    final activeBg = onDark ? Colors.white : AppTheme.primary;
+    final activeFg = onDark ? AppTheme.primary : Colors.white;
+    final inactiveFg = onDark ? Colors.white.withValues(alpha: 0.85) : AppTheme.textSecondary;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: active ? activeBg : Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          color: active ? activeFg : inactiveFg,
+        ),
+      ),
+    );
+  }
+}
+
 /// Tombol pill ringkas untuk membuka pemilih bahasa sistem.
 class LanguageChipButton extends StatelessWidget {
   const LanguageChipButton({super.key, this.onDark = false});
