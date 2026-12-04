@@ -40,6 +40,8 @@
     "midtrans-client": "1.4.3",
     "multer": "2.5.0",
     "mysql2": "3.24.6",
+    "swagger-ui-express": "^5.0.1",
+    "yamljs": "^0.3.0",
     "zod": "4.6.7"
   }
 }
