@@ -3,8 +3,11 @@
 require('dotenv').config({ quiet: true });
 
 const express = require('express');
+const path = require('path');
 const cors = require('cors');
 const helmet = require('helmet');
+const swaggerUi = require('swagger-ui-express');
+const YAML = require('yamljs');
 
 const { createLogger, describe } = require('./src/utils/logger');
 const { pool, ping } = require('./src/config/database');
@@ -74,6 +77,9 @@ app.use('/api/machines', machineRoutes);
 app.use('/api/rewards', rewardRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+
+const swaggerDoc = YAML.load(path.join(__dirname, 'src', 'docs', 'openapi.yaml'));
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDoc));
 
 app.use((req, res) => {
   res.status(404).json({ success: false, message: `Rute ${req.method} ${req.originalUrl} tidak ditemukan.` });
