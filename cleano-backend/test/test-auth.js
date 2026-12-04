@@ -199,6 +199,49 @@ async function call(path, { method = 'GET', body, token } = {}) {
     const shortLogin = await call('/api/auth/login', { method: 'POST', body: { email, password: 'pendek' } });
     ok('login password pendek 401 (bukan 400)', shortLogin.status === 401, `status ${shortLogin.status}`);
 
+    // ---- ubah kata sandi ----
+    const tanpaToken = await call('/api/auth/change-password', {
+      method: 'PATCH',
+      body: { old_password: pass, new_password: 'sandiBaru123' },
+    });
+    ok('change-password tanpa token 401', tanpaToken.status === 401, `status ${tanpaToken.status}`);
+
+    const salahLama = await call('/api/auth/change-password', {
+      method: 'PATCH',
+      token,
+      body: { old_password: 'bukanSandiSaya', new_password: 'sandiBaru123' },
+    });
+    ok('change-password sandi lama salah 401', salahLama.status === 401, `status ${salahLama.status}`);
+    ok('change-password gagal tidak mengubah sandi',
+      (await call('/api/auth/login', { method: 'POST', body: { email, password: pass } })).status === 200);
+
+    const pendekBaru = await call('/api/auth/change-password', {
+      method: 'PATCH',
+      token,
+      body: { old_password: pass, new_password: 'pendek' },
+    });
+    ok('change-password sandi baru pendek 400', pendekBaru.status === 400, `status ${pendekBaru.status}`);
+
+    const panjangBaru = await call('/api/auth/change-password', {
+      method: 'PATCH',
+      token,
+      body: { old_password: pass, new_password: 'a'.repeat(129) },
+    });
+    ok('change-password sandi baru terlalu panjang 400', panjangBaru.status === 400, `status ${panjangBaru.status}`);
+
+    const ganti = await call('/api/auth/change-password', {
+      method: 'PATCH',
+      token,
+      body: { old_password: pass, new_password: 'sandiBaru123' },
+    });
+    ok('change-password sukses 200', ganti.status === 200, `status ${ganti.status}`);
+    ok('change-password tidak bocorkan hash', !/\$2[aby]\$/.test(JSON.stringify(ganti.json ?? {})));
+
+    const lamaMati = await call('/api/auth/login', { method: 'POST', body: { email, password: pass } });
+    ok('sandi lama tidak berlaku lagi 401', lamaMati.status === 401, `status ${lamaMati.status}`);
+    const baruHidup = await call('/api/auth/login', { method: 'POST', body: { email, password: 'sandiBaru123' } });
+    ok('sandi baru bisa dipakai login 200', baruHidup.status === 200, `status ${baruHidup.status}`);
+
     // nomor HP bertanda hubung dinormalisasi saat registrasi
     const dashedPhone = `0813-${stamp.slice(0, 4)}-${stamp.slice(4)}`;
     const norm = await call('/api/auth/register', {
