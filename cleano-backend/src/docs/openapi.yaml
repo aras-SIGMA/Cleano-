@@ -1,0 +1,561 @@
+openapi: 3.0.3
+info:
+  title: Cleano REST API
+  version: 1.0.0
+  description: Dokumentasi resmi REST API Cleano untuk POS kasir, pelacakan cucian pelanggan, poin loyalitas, voucher, dan laporan dashboard.
+servers:
+  - url: http://localhost:3000
+    description: Server pengembangan lokal
+
+tags:
+  - name: Health
+    description: Pemeriksaan kesehatan server dan database
+  - name: Auth
+    description: Registrasi, masuk, dan ubah kata sandi
+  - name: Users
+    description: Profil pengguna, avatar, dan pencarian pelanggan
+  - name: Services
+    description: Master data layanan laundry
+  - name: Machines
+    description: Master data mesin cuci dan pengering
+  - name: Orders
+    description: Pembuatan pesanan POS, pelacakan, estafet mesin, dan sinkronisasi pembayaran
+  - name: Rewards
+    description: Katalog hadiah, penukaran poin, dan voucher pelanggan
+  - name: Dashboard
+    description: Ringkasan omzet dan kapasitas mesin untuk kasir
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ApiResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          nullable: true
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Cek kesehatan API dan koneksi database
+      responses:
+        '200':
+          description: Server dan database sehat
+        '503':
+          description: Database tidak dapat dihubungi
+
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Registrasi akun pelanggan baru
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, phone, password]
+              properties:
+                name:
+                  type: string
+                  example: Budi Santoso
+                email:
+                  type: string
+                  format: email
+                  example: budi@example.com
+                phone:
+                  type: string
+                  example: "081234567890"
+                password:
+                  type: string
+                  format: password
+                  example: rahasia123
+      responses:
+        '201':
+          description: Registrasi berhasil
+        '400':
+          description: Validasi input gagal
+
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Masuk ke akun (kasir atau pelanggan)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: kasir@cleano.id
+                password:
+                  type: string
+                  format: password
+                  example: rahasia123
+      responses:
+        '200':
+          description: Berhasil masuk dan mengembalikan token JWT
+        '401':
+          description: Email atau kata sandi salah
+
+  /api/auth/change-password:
+    patch:
+      tags: [Auth]
+      summary: Ubah kata sandi akun yang sedang login
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, new_password]
+              properties:
+                current_password:
+                  type: string
+                new_password:
+                  type: string
+      responses:
+        '200':
+          description: Kata sandi berhasil diubah
+        '401':
+          description: Token tidak valid atau kata sandi lama salah
+
+  /api/users/me:
+    get:
+      tags: [Users]
+      summary: Ambil profil pengguna yang sedang login
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Data profil pengguna
+
+  /api/users/me/avatar:
+    patch:
+      tags: [Users]
+      summary: Unggah atau perbarui foto profil
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Foto profil berhasil diperbarui
+        '400':
+          description: Berkas tidak valid atau melebihi batas ukuran
+
+  /api/users/lookup:
+    get:
+      tags: [Users]
+      summary: Cari data pelanggan berdasarkan kode member atau nomor HP (khusus kasir)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema:
+            type: string
+          description: Kode member (MBR-...) atau nomor WhatsApp
+      responses:
+        '200':
+          description: Data pelanggan ditemukan
+        '404':
+          description: Pelanggan tidak ditemukan
+
+  /api/services:
+    get:
+      tags: [Services]
+      summary: Ambil daftar layanan laundry
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Daftar layanan berhasil diambil
+    post:
+      tags: [Services]
+      summary: Tambah layanan laundry baru (khusus kasir)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, price_per_kg]
+              properties:
+                name:
+                  type: string
+                  example: Cuci Kering Setrika
+                price_per_kg:
+                  type: number
+                  example: 8000
+                estimated_hours:
+                  type: integer
+                  example: 24
+      responses:
+        '201':
+          description: Layanan berhasil ditambahkan
+
+  /api/services/{id}:
+    put:
+      tags: [Services]
+      summary: Perbarui layanan laundry (khusus kasir)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                price_per_kg:
+                  type: number
+                estimated_hours:
+                  type: integer
+                is_active:
+                  type: boolean
+      responses:
+        '200':
+          description: Layanan berhasil diperbarui
+    delete:
+      tags: [Services]
+      summary: Hapus layanan laundry (khusus kasir)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Layanan berhasil dihapus
+
+  /api/machines:
+    get:
+      tags: [Machines]
+      summary: Ambil daftar mesin cuci dan pengering
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Daftar mesin berhasil diambil
+    post:
+      tags: [Machines]
+      summary: Tambah mesin baru (khusus kasir)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, type]
+              properties:
+                name:
+                  type: string
+                  example: Washer 01
+                type:
+                  type: string
+                  enum: [washer, dryer]
+      responses:
+        '201':
+          description: Mesin berhasil ditambahkan
+
+  /api/machines/{id}:
+    patch:
+      tags: [Machines]
+      summary: Perbarui status atau data mesin (khusus kasir)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                status:
+                  type: string
+                  enum: [idle, running, maintenance]
+      responses:
+        '200':
+          description: Mesin berhasil diperbarui
+
+  /api/orders:
+    get:
+      tags: [Orders]
+      summary: Ambil daftar pesanan (kasir melihat semua, pelanggan melihat miliknya)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+          description: Filter status pesanan
+      responses:
+        '200':
+          description: Daftar pesanan berhasil diambil
+    post:
+      tags: [Orders]
+      summary: Buat pesanan laundry baru beserta foto bukti drop-off (khusus kasir)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [service_id, weight_kg, payment_method]
+              properties:
+                customer_id:
+                  type: integer
+                service_id:
+                  type: integer
+                weight_kg:
+                  type: number
+                  example: 3.5
+                payment_method:
+                  type: string
+                  enum: [cash, qris]
+                voucher_code:
+                  type: string
+                notes:
+                  type: string
+                image:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Pesanan berhasil dibuat
+
+  /api/orders/{id}/status:
+    patch:
+      tags: [Orders]
+      summary: Perbarui status cucian (khusus kasir)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [queued, washing, drying, ironing, ready, completed]
+      responses:
+        '200':
+          description: Status pesanan berhasil diperbarui
+
+  /api/orders/{id}/confirm-relay:
+    patch:
+      tags: [Orders]
+      summary: Konfirmasi estafet mesin cuci ke pengering (khusus kasir)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Estafet mesin berhasil dikonfirmasi
+
+  /api/orders/{id}/sync-payment:
+    post:
+      tags: [Orders]
+      summary: Sinkronisasi status pembayaran Midtrans Snap (khusus kasir)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Status pembayaran berhasil disinkronkan
+
+  /api/rewards:
+    get:
+      tags: [Rewards]
+      summary: Ambil katalog hadiah poin
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Katalog hadiah berhasil diambil
+    post:
+      tags: [Rewards]
+      summary: Tambah hadiah baru (khusus kasir)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, points_required, discount_amount]
+              properties:
+                name:
+                  type: string
+                points_required:
+                  type: integer
+                discount_amount:
+                  type: number
+      responses:
+        '201':
+          description: Hadiah berhasil ditambahkan
+
+  /api/rewards/my-vouchers:
+    get:
+      tags: [Rewards]
+      summary: Ambil daftar voucher milik pelanggan yang sedang login
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Daftar voucher pelanggan berhasil diambil
+
+  /api/rewards/redeem:
+    post:
+      tags: [Rewards]
+      summary: Tukar poin loyalitas dengan voucher hadiah (khusus pelanggan)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reward_id]
+              properties:
+                reward_id:
+                  type: integer
+      responses:
+        '201':
+          description: Poin berhasil ditukar menjadi voucher
+
+  /api/rewards/{id}:
+    put:
+      tags: [Rewards]
+      summary: Perbarui data hadiah (khusus kasir)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                points_required:
+                  type: integer
+                discount_amount:
+                  type: number
+      responses:
+        '200':
+          description: Hadiah berhasil diperbarui
+
+  /api/rewards/{id}/toggle:
+    patch:
+      tags: [Rewards]
+      summary: Aktifkan atau nonaktifkan hadiah (khusus kasir)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Status hadiah berhasil diubah
+
+  /api/dashboard/summary:
+    get:
+      tags: [Dashboard]
+      summary: Ambil ringkasan omzet dan kapasitas mesin (khusus kasir)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Ringkasan dashboard berhasil diambil
