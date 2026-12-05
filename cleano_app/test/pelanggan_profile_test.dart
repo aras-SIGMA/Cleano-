@@ -4,6 +4,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import 'package:cleano_app/models/user_model.dart';
 import 'package:cleano_app/screens/pelanggan/pelanggan_profile_screen.dart';
+import 'package:cleano_app/screens/pelanggan/pelanggan_qr_card_screen.dart';
 import 'package:cleano_app/widgets/profile_avatar_picker.dart';
 
 void main() {
@@ -79,8 +80,8 @@ void main() {
       await tester.pumpWidget(createWidget());
       await tester.pumpAndSettle();
 
-      // Ketuk tombol Buka Kartu QR
-      await tester.tap(find.text('Buka Kartu QR'));
+      // Ketuk kartu member (bukan tombol) untuk membuka bottom sheet ringkas.
+      await tester.tap(find.byIcon(Icons.fullscreen_rounded));
       await tester.pumpAndSettle();
 
       // Verifikasi bottom sheet terbuka
@@ -186,6 +187,28 @@ void main() {
       expect(find.text('Ubah Foto Profil'), findsOneWidget);
       expect(find.text('Ambil dari Kamera'), findsOneWidget);
       expect(find.text('Pilih dari Galeri'), findsOneWidget);
+    });
+
+    testWidgets('Tombol Buka Kartu QR membuka layar kartu member penuh', (tester) async {
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(createWidget());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Buka Kartu QR'));
+      await tester.pumpAndSettle();
+
+      // Layar penuh terbuka dan memakai profil yang dioper, bukan memanggil API ulang.
+      expect(find.byType(PelangganQrCardScreen), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(PelangganQrCardScreen),
+          matching: find.byType(QrImageView),
+        ),
+        findsOneWidget,
+      );
     });
   });
 }

@@ -12,6 +12,7 @@ import '../../widgets/language_picker_sheet.dart';
 import '../../widgets/profile_avatar_picker.dart';
 import '../../widgets/profile_menu_tile.dart';
 import 'pelanggan_profile_sheets.dart';
+import 'pelanggan_qr_card_screen.dart';
 
 /// Layar Profil & Pengaturan Pelanggan dengan kartu member dan preferensi.
 class PelangganProfileScreen extends StatefulWidget {
@@ -453,7 +454,18 @@ class _PelangganProfileScreenState extends State<PelangganProfileScreen> {
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: () {
-                    if (user != null) showFullMemberCardSheet(context, user);
+                    if (user == null) return;
+                    Navigator.push<void>(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => PelangganQrCardScreen(
+                          user: user,
+                          authService: widget.authService,
+                          sessionService: widget.sessionService,
+                          onLogout: widget.onLogout,
+                        ),
+                      ),
+                    );
                   },
                   icon: const Icon(Icons.qr_code_rounded, size: 17),
                   label: Text(context.l10n.openQrCard),
